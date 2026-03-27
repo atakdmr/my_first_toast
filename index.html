@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Toast</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap");
+
+      :root {
+        --glass: rgba(255, 255, 255, 0.9);
+        --text-dark: #1e293b;
+        --ease-pro: cubic-bezier(0.16, 1, 0.3, 1);
+        --p-create: #38bdf8;
+        --p-read: #fb923c;
+        --p-update: #a78bfa;
+        --p-delete: #f87171;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: #f0f4f8;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+
+      #toast-region {
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-end;
+        pointer-events: none;
+      }
+
+      .toast-card {
+        position: relative;
+        background: var(--glass);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: none;
+        border-radius: 12px;
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 320px;
+        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08);
+        pointer-events: auto;
+        overflow: hidden;
+        animation: slideIn var(--ease-pro) 0.6s forwards;
+        transform-origin: top right;
+      }
+
+      .toast-card.is-leaving {
+        animation: slideOut var(--ease-pro) 0.5s forwards;
+      }
+
+      .toast-icon {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .toast-text {
+        color: var(--text-dark);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: -0.1px;
+      }
+
+      .toast-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: currentColor;
+        opacity: 0.7;
+        transform-origin: left;
+        animation: drain linear forwards;
+      }
+
+      @keyframes slideIn {
+        0% {
+          opacity: 0;
+          transform: translateX(40px) scale(0.95);
+        }
+        100% {
+          opacity: 1;
+          transform: translateX(0) scale(1);
+        }
+      }
+      @keyframes slideOut {
+        100% {
+          opacity: 0;
+          transform: translateX(40px) scale(0.95);
+          max-height: 0;
+          margin-bottom: -10px;
+          padding: 0;
+        }
+      }
+      @keyframes drain {
+        0% {
+          transform: scaleX(1);
+        }
+        100% {
+          transform: scaleX(0);
+        }
+      }
+
+      .btn {
+        padding: 10px 20px;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        color: var(--text-dark);
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+        transition: 0.2s;
+        margin: 5px;
+      }
+      .btn:hover {
+        background: #f8fafc;
+        transform: translateY(-1px);
+        border-color: #cbd5e1;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <button class="btn" onclick="ProToast.notify('create')">Ekle</button>
+      <button class="btn" onclick="ProToast.notify('read')">Getir</button>
+      <button class="btn" onclick="ProToast.notify('update')">Edit</button>
+      <button class="btn" onclick="ProToast.notify('delete')">Sil</button>
+    </div>
+
+    <div id="toast-region"></div>
+
+    <script>
+      const ProToast = (() => {
+        const container = document.getElementById("toast-region");
+        const duration = 4000;
+
+        const types = {
+          create: {
+            msg: "Kayıt başarıyla oluşturuldu.",
+            color: "var(--p-create)",
+            path: "M12 4v16m8-8H4",
+          },
+          read: {
+            msg: "Veriler başarıyla listelendi.",
+            color: "var(--p-read)",
+            path: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 9a3 3 0 100 6 3 3 0 000-6z",
+          },
+          update: {
+            msg: "Değişiklikler güncellendi.",
+            color: "var(--p-update)",
+            path: "M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7 M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z",
+          },
+          delete: {
+            msg: "Kayıt sistemden silindi.",
+            color: "var(--p-delete)",
+            path: "M3 6h18 M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2",
+          },
+        };
+
+        const close = (el) => {
+          if (el.classList.contains("is-leaving")) return;
+          el.classList.add("is-leaving");
+          el.onanimationend = (e) =>
+            e.animationName === "slideOut" && el.remove();
+        };
+
+        return {
+          notify: (type) => {
+            if (container.children.length >= 3)
+              close(container.firstElementChild);
+            const { msg, color, path } = types[type];
+            const el = document.createElement("div");
+
+            el.className = "toast-card";
+            el.style.color = color;
+
+            el.innerHTML = `
+            <div class="toast-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"></path></svg>
+            </div>
+            <span class="toast-text">${msg}</span>
+            <div class="toast-progress" style="animation-duration: ${duration}ms"></div>`;
+
+            container.appendChild(el);
+            setTimeout(() => close(el), duration);
+          },
+        };
+      })();
+    </script>
+  </body>
+</html>
